@@ -328,8 +328,8 @@ function updateChatConnection() {
     connection &&
     connection.open;
 
-  
-  
+  chatSendBtn.disabled = !connected;
+  chatInput.disabled = !connected;
 
   chatStatus.textContent = connected
     ? "Connected"
