@@ -108,7 +108,79 @@ connectBtn.addEventListener("click", async () => {
     const result = await apiPost("/api/sessions/lookup", { code });
     setMessage("Code found. Connecting… keep both pages open.");
     const conn = peer.connect(result.peerId, { reliable: true });
-    attachConnection(conn);
+    
+function attachConnection(conn) {
+  if (connection && connection.open) {
+    conn.close();
+    return;
+  }
+
+  connection = conn;
+
+  conn.on("open", () => {
+    setConnected(true);
+
+    // Enable chat after connection
+    updateChatConnection();
+
+    setMessage("Connected. You can now send files and messages.");
+    toast("Devices connected!");
+  });
+
+  conn.on("data", handleData);
+
+  conn.on("close", () => {
+    connection = null;
+    setConnected(false);
+
+    // Disable chat after disconnection
+    updateChatConnection();
+
+    setMessage("Connection closed. Generate or enter a code to reconnect.");
+  });
+
+  conn.on("error", err => {
+    updateChatConnection();
+    setMessage("Connection error: " + err.message);
+  });
+}
+
+function attachConnection(conn) {
+  if (connection && connection.open) {
+    conn.close();
+    return;
+  }
+
+  connection = conn;
+
+  conn.on("open", () => {
+    setConnected(true);
+
+    // Enable chat after connection
+    updateChatConnection();
+
+    setMessage("Connected. You can now send files and messages.");
+    toast("Devices connected!");
+  });
+
+  conn.on("data", handleData);
+
+  conn.on("close", () => {
+    connection = null;
+    setConnected(false);
+
+    // Disable chat after disconnection
+    updateChatConnection();
+
+    setMessage("Connection closed. Generate or enter a code to reconnect.");
+  });
+
+  conn.on("error", err => {
+    updateChatConnection();
+    setMessage("Connection error: " + err.message);
+  });
+}
+
   } catch (err) {
     setMessage("Could not connect: " + err.message);
   } finally {
@@ -141,6 +213,7 @@ function showProgress(name, percent, detail) {
     showReceiveProgress(name, percent, detail);
   }
 }
+
 
 function handleData(data) {
   if (!data || typeof data !== "object") return;
@@ -206,13 +279,14 @@ function handleData(data) {
 
   } else if (data.type === "chunk-ack") {
     sendNextChunk();
-  }
-  else if (data.type === "chat-message") {
-  if (typeof data.text === "string") {
-    addChatMessage(data.text, "received", data.time);
+
+  } else if (data.type === "chat-message") {
+    if (typeof data.text === "string") {
+      addChatMessage(data.text, "received", data.time);
+    }
   }
 }
-}
+
 
 function sendNextChunk() {
   if (!sending || !connection || !connection.open) return;
